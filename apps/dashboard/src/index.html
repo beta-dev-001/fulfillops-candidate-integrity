@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FulfillOps | Warehouse operations</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">F</span><div>FulfillOps<small>Warehouse operations</small></div></div>
+    <nav aria-label="Main navigation">
+      <button class="nav active" data-view="overview">Overview</button>
+      <button class="nav" data-view="orders">Orders</button>
+      <button class="nav" data-view="inventory">Inventory</button>
+      <button class="nav" data-view="shipments">Shipments</button>
+      <button class="nav" data-view="activity">Activity &amp; jobs</button>
+    </nav>
+    <div class="sidebar-foot"><span class="status-dot"></span> Local development</div>
+  </aside>
+  <main>
+    <header>
+      <div><small class="eyebrow">OPERATIONS / WORKSPACE</small><h1 id="page-title">Overview</h1></div>
+      <div class="header-actions">
+        <label class="tenant-label">Workspace
+          <select id="tenant">
+            <option value="northstar-demo">Northstar Supply Co.</option>
+            <option value="harbor-demo">Harbor Industrial</option>
+            <option value="northstar-viewer">Northstar (read only)</option>
+          </select>
+        </label>
+        <button id="refresh" class="secondary">Refresh</button>
+      </div>
+    </header>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section id="content" aria-live="polite"><p>Loading workspace…</p></section>
+  </main>
+  <dialog id="dialog"><form id="modal-form"><div class="dialog-head"><h2 id="modal-title"></h2><button type="button" class="quiet" id="close-dialog" aria-label="Close dialog">×</button></div><div id="modal-body"></div><div id="modal-error" role="alert"></div><div class="dialog-actions"><button type="button" class="secondary" id="cancel-dialog">Cancel</button><button type="submit" id="modal-submit">Save</button></div></form></dialog>
+</body>
+</html>
