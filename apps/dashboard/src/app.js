@@ -21,7 +21,7 @@ function orderActions(o){
 async function render(preserveNotice=false){
   const revision=++state.revision,token=state.token,view=state.view;
   const load=path=>api(token,path);
-  $('page-title').textContent=({overview:'Overview',orders:'Orders',inventory:'Inventory',shipments:'Shipments',activity:'Activity & jobs'})[view];
+  $('page-title').textContent=({overview:'Overview',orders:'Orders',inventory:'Inventory',receiving:'Receiving',shipments:'Shipments',activity:'Activity & jobs'})[view];
   document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   if(!preserveNotice) notice('');
   try {
@@ -46,6 +46,15 @@ async function render(preserveNotice=false){
       const stock=await load('inventory'+(state.filter?'?warehouse='+encodeURIComponent(state.filter):''));if(revision!==state.revision)return;state.rows=stock;
       html='<div class="toolbar">'+filtered('All warehouses',warehouses.map(w=>[w.id,w.name]))+'<span class="spacer"></span>'+button('Export CSV','export')+'</div>';
       html+=panel('Inventory balances',table(['SKU','Product','Warehouse','On hand','Reserved','Available',''],stock.map(s=>[e(s.sku),e(s.name)+'<small>'+e(s.category)+'</small>',e(s.warehouse_id),e(s.on_hand),e(s.reserved),e(s.available),writable()?button('Adjust','adjust',s.warehouse_id+':'+s.sku):''])));
+    }else if(view==='receiving'){
+      const purchases=await load('receiving');if(revision!==state.revision)return;state.rows=purchases;
+      html='<div class="toolbar"><span class="spacer"></span>'+(writable()?button('New purchase order','new-purchase','','primary'):'')+'</div>';
+      html+=panel('Inbound purchase orders',table(['Reference','Supplier','Warehouse','Status','Received / ordered','Actions'],purchases.map(p=>{
+        const actions=[button('Details','purchase-details',p.id)];
+        if(writable()&&['OPEN','PARTIAL'].includes(p.status))actions.push(button('Receive','receive',p.id));
+        if(writable()&&p.status==='OPEN')actions.push(button('Cancel','cancel-purchase',p.id,'danger'));
+        return [e(p.external_ref),e(p.supplier),e(p.warehouse_id),pill(p.status),e(p.received_units)+' / '+e(p.ordered_units),actionGroup(actions)];
+      })));
     }else if(view==='shipments'){
       const shipments=await load('shipments');if(revision!==state.revision)return;state.rows=shipments;
       html=panel('Shipment queue',table(['Order','Customer','Carrier','Tracking','Status','Actions'],shipments.map(s=>{
@@ -97,6 +106,20 @@ $('content').onclick=async ev=>{
           const skus=form.getAll('sku'),qty=form.getAll('quantity');
           return mutate('orders',{externalRef:form.get('externalRef'),customer:form.get('customer'),warehouseId:form.get('warehouseId'),lines:skus.map((sku,i)=>({sku,quantity:Number(qty[i])})).filter(x=>x.sku)});
         });
+    }else if(action==='new-purchase'){
+      modal('New purchase order',field('External reference','externalRef','text','required maxlength="64"')+field('Supplier','supplier','text','required')+
+        selectField('Warehouse','warehouseId',state.warehouses.map(w=>option(w.id,w.name)).join(''))+
+        selectField('Product','sku',state.products.map(p=>option(p.sku,p.sku+' — '+p.name)).join(''))+
+        field('Ordered quantity','quantity','number','required min="1" max="10000"'),'Create',form=>mutate('receiving',{externalRef:form.get('externalRef'),supplier:form.get('supplier'),warehouseId:form.get('warehouseId'),lines:[{sku:form.get('sku'),quantity:Number(form.get('quantity'))}]}));
+    }else if(action==='purchase-details'){
+      const p=await request('receiving/'+id);
+      modal(p.external_ref,'<div class="detail"><div><small>Supplier</small>'+e(p.supplier)+'</div><div><small>Status</small>'+pill(p.status)+'</div></div>'+table(['SKU','Ordered','Received'],p.lines.map(l=>[e(l.sku),e(l.ordered),e(l.received)]))+table(['Delivery reference','Received'],p.receipts.map(r=>[e(r.delivery_ref),dateLabel(r.received_at)])),'Close',null);
+    }else if(action==='receive'){
+      const p=await request('receiving/'+id);
+      const options=p.lines.filter(l=>l.received<l.ordered).map(l=>option(l.sku,l.sku+' — '+(l.ordered-l.received)+' outstanding')).join('');
+      modal('Receive inbound stock',field('Delivery reference','deliveryRef','text','required maxlength="80"')+selectField('SKU','sku',options)+field('Received quantity','quantity','number','required min="1" max="10000"'),'Receive',form=>mutate('receiving/'+id+'/receive',{deliveryRef:form.get('deliveryRef'),lines:[{sku:form.get('sku'),quantity:Number(form.get('quantity'))}]}));
+    }else if(action==='cancel-purchase'){
+      modal('Cancel purchase order','<p>Cancel this unreceived purchase order. No inventory will be changed.</p>','Confirm',()=>mutate('receiving/'+id+'/cancel',{}));
     }else if(action==='details'){
       const o=await request('orders/'+id);
       modal(o.external_ref,'<div class="detail"><div><small>Customer</small>'+e(o.customer)+'</div><div><small>Status</small>'+pill(o.status)+'</div><div><small>Warehouse</small>'+e(o.warehouse_id)+'</div><div><small>Total</small>'+money(o.total_cents)+'</div></div>'+table(['SKU','Quantity','Unit price'],o.lines.map(l=>[e(l.sku),e(l.quantity),money(l.unit_price_cents)])),'Close',null);

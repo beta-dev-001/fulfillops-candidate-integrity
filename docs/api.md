@@ -24,6 +24,8 @@ Mutations accept an optional Idempotency-Key header (1–100 characters: letters
 | GET /inventory?warehouse=NS-EAST | Inventory and availability (optional filter) |
 | GET /orders?status=ALLOCATED&limit=20&offset=0 | Orders and captured totals |
 | GET /orders/:id | Order and lines |
+| GET /receiving | Purchase order register |
+| GET /receiving/:id | Purchase order and receipts |
 | GET /shipments | Shipment queue |
 | GET /shipments/:id | Shipment detail |
 | GET /jobs | Latest 100 outbox jobs |
@@ -38,6 +40,10 @@ Mutations accept an optional Idempotency-Key header (1–100 characters: letters
 - POST /shipments: `{"orderId":"<order-id>","carrier":"ParcelLine"}` -> 201.
 - POST /shipments/:id/advance: `{"status":"PACKED"}`, `{"status":"DISPATCHED","trackingRef":"TRK-101"}`, or `{"status":"DELIVERED"}` -> 200.
 - POST /inventory/adjust: `{"warehouseId":"NS-EAST","sku":"BX-120","delta":5,"reason":"Supplier receipt"}` -> 200.
+
+- POST /receiving: `{"externalRef":"PO-101","supplier":"Apex","warehouseId":"NS-EAST","lines":[{"sku":"BX-120","quantity":15}]}` -> 201.
+- POST /receiving/:id/receive: `{"deliveryRef":"DEL-101","lines":[{"sku":"BX-120","quantity":5}]}` -> 200.
+- POST /receiving/:id/cancel: empty body allowed -> 200 (only OPEN).
 
 Order status is not caller-writable. Prices come from the product catalog. An allocated order cannot be allocated again, except a matching idempotent replay.
 

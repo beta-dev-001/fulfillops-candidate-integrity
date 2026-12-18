@@ -8,3 +8,5 @@ main{padding:32px 36px;min-width:0}header{display:flex;justify-content:space-bet
 @media(max-width:1000px){body{grid-template-columns:180px minmax(0,1fr)}main{padding:24px}.metrics{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:650px){body{display:block}.sidebar{height:auto;position:static;padding:15px}.brand{padding:0 0 13px}nav{display:flex;overflow:auto}.nav{padding:8px 10px}.sidebar-foot{display:none}main{padding:18px}header{align-items:start;flex-direction:column}.metric{padding:13px}.metric strong{font-size:26px}.panel{padding:12px}h1{font-size:26px}}
 .primary{background:#23614e;color:white;border-color:#23614e}progress.bar-track{display:block;width:100%;appearance:none;border:0}progress.bar-track::-webkit-progress-bar{background:#edf2ef;border-radius:10px}progress.bar-track::-webkit-progress-value{background:#4e8b73;border-radius:10px}progress.bar-track::-moz-progress-bar{background:#4e8b73;border-radius:10px}
+
+.open{background:#edf0f3;color:#52616a}.partial{background:#fff2d7;color:#87601b}.received{background:#e3f2e8;color:#256249}

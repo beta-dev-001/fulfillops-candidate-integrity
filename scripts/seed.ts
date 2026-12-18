@@ -2,6 +2,7 @@ import { openDatabase } from '../packages/storage/src/database.ts';
 import { seedCatalog } from '../packages/storage/src/seed.ts';
 import { context } from '../packages/application/src/context.ts';
 import { createOrder,allocateOrder,cancelOrder } from '../packages/application/src/orders.ts';
+import { createPurchaseOrder,receivePurchaseOrder,cancelPurchaseOrder } from '../packages/application/src/receiving.ts';
 import { createShipment,advanceShipment } from '../packages/application/src/shipments.ts';
 
 const db=openDatabase();
@@ -34,5 +35,19 @@ try {
       added++;
     }
   }
-  console.log(JSON.stringify({seededOrders:added,totalOrders:db.one('SELECT count(*) n FROM orders').n,inventoryRows:db.one('SELECT count(*) n FROM inventory').n}));
+  let inbound=0;
+  for(const [tenant,warehouse] of [['northstar','NS-EAST'],['northstar','NS-WEST'],['harbor','HB-MAIN']]) {
+    for(let i=0;i<4;i++){
+      const externalRef='PO-'+warehouse+'-'+String(201+i);
+      if(db.one('SELECT id FROM purchase_orders WHERE tenant_id=? AND external_ref=?',tenant,externalRef))continue;
+      const ctx=context(db,{tenantId:tenant,actorId:'seed-operator',role:'operator'},()=>new Date(Date.UTC(2026,11,5+i,10)));
+      const lines=[{sku:skus[i],quantity:10+i},{sku:skus[i+4],quantity:5}];
+      const p=createPurchaseOrder(ctx,{externalRef,supplier:['Apex Packaging','Crest Supply','Valley Wholesale','Metro Safety'][i],warehouseId:warehouse,lines});
+      if(i===1)receivePurchaseOrder(ctx,p.id,{deliveryRef:'DEL-'+externalRef,lines:[{sku:lines[0].sku,quantity:4}]});
+      if(i===2)receivePurchaseOrder(ctx,p.id,{deliveryRef:'DEL-'+externalRef,lines});
+      if(i===3)cancelPurchaseOrder(ctx,p.id);
+      inbound++;
+    }
+  }
+  console.log(JSON.stringify({seededOrders:added,totalOrders:db.one('SELECT count(*) n FROM orders').n,seededPurchaseOrders:inbound,totalPurchaseOrders:db.one('SELECT count(*) n FROM purchase_orders').n,inventoryRows:db.one('SELECT count(*) n FROM inventory').n}));
 } finally { db.close(); }

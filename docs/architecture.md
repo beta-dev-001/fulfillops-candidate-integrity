@@ -35,6 +35,8 @@ Orders: PENDING -> ALLOCATED -> SHIPPED; PENDING or ALLOCATED may become CANCELL
 
 Shipments: QUEUED -> PACKED -> DISPATCHED -> DELIVERED. No direct shortcut or reverse transition. A shipment can only be created for an allocated order. Shipment cancellation is reserved for future compensation work.
 
+Purchase orders: OPEN -> PARTIAL -> RECEIVED, or OPEN -> RECEIVED; only OPEN can cancel. Each receipt is transactional, cannot exceed outstanding quantities, and increases on-hand without touching reservations. Delivery references are unique per tenant.
+
 Outbox: PENDING -> RUNNING -> DONE, or RUNNING -> PENDING with delay -> RUNNING. Exhausted jobs become DEAD. Lease recovery also marks final abandoned attempts DEAD.
 
 ## Data model
@@ -48,6 +50,8 @@ Outbox: PENDING -> RUNNING -> DONE, or RUNNING -> PENDING with delay -> RUNNING.
 | Order line | One per order / SKU with immutable captured price |
 | Reservation | One per order / SKU, ACTIVE / RELEASED / CONSUMED |
 | Shipment | At most one per order |
+| Purchase order | Tenant-scoped supplier order with expected and received quantities |
+| Receipt | Tenant-unique delivery reference, line quantities |
 | Idempotency | Tenant + operation + key, stored fingerprint and response |
 | Outbox | Event identity, lease, attempts and next availability |
 | Activity | Unique event identity; replay-safe projection |

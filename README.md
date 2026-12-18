@@ -1,6 +1,6 @@
 # FulfillOps
 
-FulfillOps is an original local warehouse order-management and fulfillment workbench for fictional businesses. It demonstrates actual order creation, stock reservation, shipment processing, event projection, and tenant isolation through a browser dashboard and HTTP API.
+FulfillOps is an original local warehouse order-management and fulfillment workbench for fictional businesses. It demonstrates actual order creation, stock reservation, shipment processing, inbound purchase receiving, event projection, and tenant isolation through a browser dashboard and HTTP API.
 
 ## Quick start (Windows, macOS, Linux)
 
@@ -31,7 +31,7 @@ npm.cmd -v
 |---|---|
 | `apps/api` | Local authenticated HTTP API and static dashboard delivery |
 | `apps/worker` | Durable outbox processing, leases, retry/backoff and activity projection |
-| `apps/dashboard` | Browser operations console: orders, inventory, shipments, activity |
+| `apps/dashboard` | Browser operations console: orders, inventory, receiving, shipments, activity |
 | `packages/domain` | Domain types, validation, state transitions and stock invariants |
 | `packages/storage` | SQLite migrations, connection adapter, seed catalog |
 | `packages/application` | Transactional use cases, tenant scoping, idempotency and reporting |
@@ -61,7 +61,8 @@ npm.cmd -v
 5. Mark it delivered. The order stays shipped while shipment status becomes delivered.
 6. Open **Activity & jobs**, then Refresh to see the background projection and audit trail.
 7. Try an allocated order with no shipment: cancelling releases the reservation. Cancellation after shipment creation is intentionally blocked in this baseline.
-8. Switch to Harbor Industrial to see its separately scoped records. Switch to the Northstar read-only workspace to see writes disabled and rejected at the API.
+8. Open **Receiving** to create a purchase order and receive its outstanding quantities; inventory increases only when a receipt is posted.
+9. Switch to Harbor Industrial to see its separately scoped records. Switch to the Northstar read-only workspace to see writes disabled and rejected at the API.
 
 ## Local data
 

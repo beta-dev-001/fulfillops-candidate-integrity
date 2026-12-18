@@ -34,6 +34,10 @@ try {
   assert.equal((await call('orders/'+order.id)).status,'SHIPPED');
   const end=(await call('inventory?warehouse=NS-EAST')).find((x:any)=>x.sku==='BX-120');
   assert.equal(end.on_hand,stock.on_hand-2);assert.equal(end.reserved,stock.reserved);
+  const po=await call('receiving','POST',{externalRef:'SMOKE-PO',supplier:'Smoke supplier',warehouseId:'NS-EAST',lines:[{sku:'BX-120',quantity:5}]});
+  const received=await call('receiving/'+po.id+'/receive','POST',{deliveryRef:'SMOKE-DELIVERY',lines:[{sku:'BX-120',quantity:5}]});
+  assert.equal(received.status,'RECEIVED');
+  assert.equal((await call('inventory?warehouse=NS-EAST')).find((x:any)=>x.sku==='BX-120').on_hand,end.on_hand+5);
   const worker=spawnSync(process.execPath,['apps/worker/src/main.ts','--once'],{env,encoding:'utf8'});
   assert.equal(worker.status,0,worker.stderr);
   // The seed plus smoke workflow may create more than one polling batch.
@@ -41,7 +45,7 @@ try {
   assert.equal(second.status,0,second.stderr);
   assert.ok((await call('activity')).some((x:any)=>x.aggregate_id===ship.id&&x.topic==='shipment.dispatched'));
   assert.equal(db.one("SELECT count(*) n FROM outbox WHERE status!='DONE'").n,0);
-  console.log('PASS: seeded persistent database, HTTP assets, create/allocate/ship workflow, inventory conservation, and separate worker projection.');
+  console.log('PASS: seeded persistent database, HTTP assets, create/allocate/ship workflow, inventory conservation, inbound receiving, and separate worker projection.');
 } finally {
   if(server)await new Promise<void>(r=>server!.close(()=>r()));
   db?.close();rmSync(dir,{recursive:true,force:true});
