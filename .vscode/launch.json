@@ -8,7 +8,51 @@
       "program": "${workspaceFolder}/apps/api/src/server.ts",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-101A: Debug replay",
+      "runtimeArgs": [
+        "--test-name-pattern=retry returns same transfer"
+      ],
+      "program": "${workspaceFolder}/packages/application/test/transfer.test.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-101A: Debug rollback",
+      "runtimeArgs": [
+        "--test-name-pattern=credit failure rolls back"
+      ],
+      "program": "${workspaceFolder}/packages/application/test/transfer.test.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-101A: Debug reserved stock",
+      "runtimeArgs": [
+        "--test-name-pattern=reserved stock cannot be transferred"
+      ],
+      "program": "${workspaceFolder}/packages/application/test/transfer.test.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
     }
   ]
 }
