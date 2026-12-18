@@ -68,3 +68,42 @@ test('rejects malformed JSON and incorrect media type',async t=>{
   assert.equal((await fetch(url+'/api/orders',{method:'POST',headers,body:'{'})).status,400);
   assert.equal((await fetch(url+'/api/orders',{method:'POST',headers:{...headers,'content-type':'text/plain'},body:'x'})).status,415);
 });
+test('shipment creation rejects a second shipment for one order',async t=>{
+  const {call}=await setup(t);const o=await call('/api/orders','POST',input);
+  await call('/api/orders/'+o.data.id+'/allocate','POST');
+  await call('/api/shipments','POST',{orderId:o.data.id,carrier:'Parcel'});
+  assert.equal((await call('/api/shipments','POST',{orderId:o.data.id,carrier:'Parcel'})).status,409);
+});
+test('inventory adjustment applies once for duplicate request key',async t=>{
+  const {call}=await setup(t);
+  const body={warehouseId:'NS-EAST',sku:'BX-120',delta:5,reason:'Inbound receipt'};
+  const a=await call('/api/inventory/adjust','POST',body,'northstar-demo','receipt');
+  const b=await call('/api/inventory/adjust','POST',body,'northstar-demo','receipt');
+  assert.deepEqual(a.data,b.data);assert.equal(a.data.on_hand,35);
+});
+test('order filtering and pagination respect tenant dataset',async t=>{
+  const {call}=await setup(t);
+  const first=await call('/api/orders','POST',input);
+  await call('/api/orders','POST',{...input,externalRef:'API-2'});
+  await call('/api/orders/'+first.data.id+'/allocate','POST');
+  assert.equal((await call('/api/orders?status=ALLOCATED')).data.length,1);
+  assert.equal((await call('/api/orders?limit=1')).data.length,1);
+  assert.equal((await call('/api/orders?offset=2')).data.length,0);
+});
+test('demo viewer can read tenant orders without write permissions',async t=>{
+  const {call}=await setup(t);await call('/api/orders','POST',input);
+  assert.equal((await call('/api/orders','GET',undefined,'northstar-viewer')).data.length,1);
+});
+test('audit and job endpoints are tenant-scoped',async t=>{
+  const {call}=await setup(t);await call('/api/orders','POST',input);
+  assert.equal((await call('/api/audit')).data.length,1);
+  assert.equal((await call('/api/jobs','GET',undefined,'harbor-demo')).data.length,0);
+});
+test('rejects invalid idempotency key',async t=>{
+  const {call}=await setup(t);assert.equal((await call('/api/orders','POST',input,'northstar-demo','invalid key')).status,400);
+});
+test('static dashboard uses same-origin content security policy',async t=>{
+  const {url}=await setup(t);const r=await fetch(url+'/');
+  assert.equal(r.status,200);assert.ok(r.headers.get('content-security-policy')?.includes("default-src 'self'"));
+  assert.ok((await r.text()).includes('Warehouse operations'));
+});

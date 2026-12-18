@@ -58,7 +58,7 @@ export function cancelOrder(ctx: Context, id: string, key?: string) {
     const order = getOrder(ctx,id);
     assertOrderTransition(order.status,'CANCELLED');
     if (ctx.db.one('SELECT id FROM shipments WHERE tenant_id=? AND order_id=?',ctx.actor.tenantId,id)) {
-      throw new DomainError('SHIPMENT_EXISTS','Cancel the shipment before cancelling this order',409);
+      throw new DomainError('SHIPMENT_EXISTS','Order cancellation is blocked once a shipment exists',409);
     }
     for (const r of ctx.db.all("SELECT * FROM reservations WHERE tenant_id=? AND order_id=? AND status='ACTIVE'",ctx.actor.tenantId,id)) {
       finalizeStock(ctx,r.warehouse_id,r.sku,r.quantity,false);
