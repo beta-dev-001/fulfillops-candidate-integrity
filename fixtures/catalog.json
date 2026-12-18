@@ -1,0 +1,25 @@
+{
+  "tenants": [
+    {"id":"northstar","name":"Northstar Supply Co."},
+    {"id":"harbor","name":"Harbor Industrial"}
+  ],
+  "warehouses": [
+    {"tenant":"northstar","id":"NS-EAST","name":"East Distribution Center","city":"Newark"},
+    {"tenant":"northstar","id":"NS-WEST","name":"West Fulfillment Hub","city":"Reno"},
+    {"tenant":"harbor","id":"HB-MAIN","name":"Harbor Central Depot","city":"Baltimore"}
+  ],
+  "products": [
+    {"sku":"BX-120","name":"Double-wall shipping carton","category":"Packaging","price":340},
+    {"sku":"TP-480","name":"Reinforced packing tape","category":"Packaging","price":580},
+    {"sku":"LB-250","name":"Thermal label roll","category":"Packaging","price":1290},
+    {"sku":"GL-100","name":"Nitrile work gloves","category":"Safety","price":1850},
+    {"sku":"VS-030","name":"High-visibility vest","category":"Safety","price":2400},
+    {"sku":"SG-200","name":"Safety glasses","category":"Safety","price":1350},
+    {"sku":"CT-016","name":"Cable tie assortment","category":"Electrical","price":890},
+    {"sku":"MC-040","name":"Panel mount connector","category":"Electrical","price":2120},
+    {"sku":"HS-015","name":"Heat shrink sleeve kit","category":"Electrical","price":1490},
+    {"sku":"WT-210","name":"Warehouse bin divider","category":"Storage","price":1620},
+    {"sku":"PL-600","name":"Plastic pallet","category":"Storage","price":5200},
+    {"sku":"ST-080","name":"Stackable tote","category":"Storage","price":2520}
+  ]
+}
