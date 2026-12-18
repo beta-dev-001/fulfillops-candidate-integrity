@@ -8,7 +8,7 @@ test('runs migrations and seeds both tenants', () => {
     seedCatalog(db); seedCatalog(db);
     assert.equal(db.one('SELECT count(*) n FROM tenants').n,2);
     assert.equal(db.one('SELECT count(*) n FROM inventory').n,36);
-    assert.equal(db.one('SELECT count(*) n FROM schema_migrations').n,2);
+    assert.equal(db.one('SELECT count(*) n FROM schema_migrations').n,3);
   } finally { db.close(); }
 });
 test('transactions roll back all writes', () => {

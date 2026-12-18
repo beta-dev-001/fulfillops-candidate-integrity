@@ -3,6 +3,7 @@ import type { Database } from '../../../packages/storage/src/database.ts';
 import { authenticate } from './auth.ts';
 import { json,readJson } from './http.ts';
 import { context } from '../../../packages/application/src/context.ts';
+import { listPurchaseOrders,getPurchaseOrder,createPurchaseOrder,receivePurchaseOrder,cancelPurchaseOrder } from '../../../packages/application/src/receiving.ts';
 import { listWarehouses,listProducts } from '../../../packages/application/src/catalog.ts';
 import { listInventory,adjustInventory } from '../../../packages/application/src/inventory.ts';
 import { listOrders,getOrder,createOrder,allocateOrder,cancelOrder } from '../../../packages/application/src/orders.ts';
@@ -34,6 +35,7 @@ export async function routeApi(db: Database,req: IncomingMessage,res: ServerResp
         if(status) requireCondition(['PENDING','ALLOCATED','SHIPPED','CANCELLED'].includes(status),'INVALID_INPUT','Unknown order status');
         return json(res,200,listOrders(ctx,{...pageParams(url.searchParams),status}));
       }
+      case 'receiving': return json(res,200,listPurchaseOrders(ctx));
       case 'shipments': return json(res,200,listShipments(ctx));
       case 'audit': return json(res,200,auditTrail(ctx,pageParams(url.searchParams).limit));
       case 'activity': return json(res,200,listActivity(ctx));
@@ -43,8 +45,14 @@ export async function routeApi(db: Database,req: IncomingMessage,res: ServerResp
   if(method==='GET'&&p.length===3) {
     if(p[1]==='orders') return json(res,200,getOrder(ctx,p[2]));
     if(p[1]==='shipments') return json(res,200,getShipment(ctx,p[2]));
+    if(p[1]==='receiving') return json(res,200,getPurchaseOrder(ctx,p[2]));
   }
   if(method==='POST') {
+    if(p[1]==='receiving'&&p.length===2) return json(res,201,createPurchaseOrder(ctx,await readJson(req),key));
+    if(p[1]==='receiving'&&p.length===4) {
+      if(p[3]==='receive') return json(res,200,receivePurchaseOrder(ctx,p[2],await readJson(req),key));
+      if(p[3]==='cancel') return json(res,200,cancelPurchaseOrder(ctx,p[2],key));
+    }
     if(p[1]==='orders'&&p.length===2) return json(res,201,createOrder(ctx,await readJson(req),key));
     if(p[1]==='orders'&&p.length===4) {
       if(p[3]==='allocate') return json(res,200,allocateOrder(ctx,p[2],key));

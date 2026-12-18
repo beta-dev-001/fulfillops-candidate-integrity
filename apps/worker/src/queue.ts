@@ -28,7 +28,10 @@ const summaries: Record<string,string> = {
   'shipment.packed':'Shipment packed',
   'shipment.dispatched':'Shipment dispatched and inventory consumed',
   'shipment.delivered':'Shipment delivered',
-  'stock.adjusted':'Warehouse stock adjusted'
+  'stock.adjusted':'Warehouse stock adjusted',
+  'purchase.created':'Purchase order opened',
+  'purchase.received':'Inbound stock received',
+  'purchase.cancelled':'Unreceived purchase order cancelled'
 };
 export function processJob(db: Database,job: Job,now = new Date()): boolean {
   return db.transaction(() => {

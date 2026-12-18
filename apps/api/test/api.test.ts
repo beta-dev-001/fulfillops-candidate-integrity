@@ -107,3 +107,11 @@ test('static dashboard uses same-origin content security policy',async t=>{
   assert.equal(r.status,200);assert.ok(r.headers.get('content-security-policy')?.includes("default-src 'self'"));
   assert.ok((await r.text()).includes('Warehouse operations'));
 });
+test('receiving API creates and partially receives purchase order',async t=>{
+  const {call}=await setup(t);
+  const po=await call('/api/receiving','POST',{externalRef:'PO-API',supplier:'Demo supplier',warehouseId:'NS-EAST',lines:[{sku:'BX-120',quantity:8}]});
+  assert.equal(po.status,201);
+  const receipt=await call('/api/receiving/'+po.data.id+'/receive','POST',{deliveryRef:'DEL-API',lines:[{sku:'BX-120',quantity:3}]});
+  assert.equal(receipt.status,200);assert.equal(receipt.data.status,'PARTIAL');
+  assert.equal((await call('/api/receiving','GET',undefined,'harbor-demo')).data.length,0);
+});
