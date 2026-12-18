@@ -3,7 +3,7 @@ import type { Context } from './context.ts';
 import type { Stock } from '../../domain/src/types.ts';
 import { assertAdjustment, assertReserve } from '../../domain/src/inventory.ts';
 import { notFound, requireCondition } from '../../domain/src/errors.ts';
-import { audit, idempotent, publish, requireOperator } from './context.ts';
+import { audit, idempotent, publish } from './context.ts';
 import { integer, nonEmpty, record, sku as parseSku } from '../../domain/src/validation.ts';
 
 export function getStock(ctx: Context, warehouse: string, sku: string): Stock {
@@ -39,6 +39,15 @@ export function finalizeStock(ctx: Context, warehouse: string, sku: string, quan
     quantity,consume?quantity:0,ctx.actor.tenantId,warehouse,sku);
 }
 
+function snapshot(stock: Stock) {
+  return {
+    onHand: stock.on_hand,
+    reserved: stock.reserved,
+    available: stock.on_hand - stock.reserved,
+    version: stock.version
+  };
+}
+
 export function transferStock(ctx: Context, raw: unknown, key?: string) {
   const body = record(raw);
   const from = nonEmpty(body.fromWarehouseId,'fromWarehouseId',40);
@@ -49,15 +58,25 @@ export function transferStock(ctx: Context, raw: unknown, key?: string) {
   requireCondition(key,'INVALID_KEY','A transfer requires an idempotency key');
   requireCondition(from !== to,'SAME_WAREHOUSE','Choose different warehouses');
   const input = {from,to,sku,quantity,reason};
-  requireOperator(ctx);
-  const source = getStock(ctx,from,sku);
-  getStock(ctx,to,sku);
-  assertAdjustment(source,-quantity);
-  const update = 'UPDATE inventory SET on_hand=on_hand+?,version=version+1 WHERE tenant_id=? AND warehouse_id=? AND sku=?';
-  ctx.db.run(update,-quantity,ctx.actor.tenantId,from,sku);
-  ctx.db.run(update,quantity,ctx.actor.tenantId,to,sku);
-  const transfer = {id:randomUUID(),...input};
   return idempotent(ctx,'stock.transfer',key,input,() => {
+    const source = getStock(ctx,from,sku);
+    const destination = getStock(ctx,to,sku);
+    assertReserve(source,quantity);
+    const update = 'UPDATE inventory SET on_hand=on_hand+?,version=version+1 WHERE tenant_id=? AND warehouse_id=? AND sku=?';
+    ctx.db.run(update,-quantity,ctx.actor.tenantId,from,sku);
+    ctx.db.run(update,quantity,ctx.actor.tenantId,to,sku);
+    const transfer = {
+      id: randomUUID(),
+      ...input,
+      source: {
+        before: snapshot(source),
+        after: snapshot(getStock(ctx,from,sku))
+      },
+      destination: {
+        before: snapshot(destination),
+        after: snapshot(getStock(ctx,to,sku))
+      }
+    };
     audit(ctx,'stock.transferred',transfer.id,transfer);
     publish(ctx,'stock.transferred',transfer.id,transfer);
     return transfer;
