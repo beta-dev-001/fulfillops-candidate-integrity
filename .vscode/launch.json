@@ -67,6 +67,48 @@
       "skipFiles": [
         "<node_internals>/**"
       ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-101B: Debug create",
+      "runtimeArgs": [
+        "--test-name-pattern=create transfer via API"
+      ],
+      "program": "${workspaceFolder}/apps/api/test/transfer-api.test.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-101B: Debug receipt lookup",
+      "runtimeArgs": [
+        "--test-name-pattern=read historical receipt"
+      ],
+      "program": "${workspaceFolder}/apps/api/test/transfer-api.test.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-101B: Debug list",
+      "runtimeArgs": [
+        "--test-name-pattern=list transfer receipts newest"
+      ],
+      "program": "${workspaceFolder}/apps/api/test/transfer-api.test.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
     }
   ]
 }
