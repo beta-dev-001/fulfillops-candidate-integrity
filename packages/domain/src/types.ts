@@ -1,0 +1,12 @@
+export type OrderStatus = 'PENDING' | 'ALLOCATED' | 'SHIPPED' | 'CANCELLED';
+export type ShipmentStatus = 'QUEUED' | 'PACKED' | 'DISPATCHED' | 'DELIVERED';
+export type JobStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'DEAD';
+export type Role = 'operator' | 'viewer';
+export type Actor = { tenantId: string; actorId: string; role: Role };
+export type LineInput = { sku: string; quantity: number };
+export type CreateOrderInput = { externalRef: string; customer: string; warehouseId: string; lines: LineInput[] };
+export type Stock = { tenant_id: string; warehouse_id: string; sku: string; on_hand: number; reserved: number; version: number };
+export type Order = { id: string; tenant_id: string; external_ref: string; customer: string; warehouse_id: string; status: OrderStatus; created_at: string; updated_at: string };
+export type OrderLine = { order_id: string; sku: string; quantity: number; unit_price_cents: number };
+export type Shipment = { id: string; tenant_id: string; order_id: string; carrier: string; tracking_ref: string | null; status: ShipmentStatus; created_at: string; updated_at: string };
+export type Job = { id: string; tenant_id: string; topic: string; aggregate_id: string; payload: string; status: JobStatus; attempts: number; max_attempts: number; available_at: string; lease_until: string | null; lease_token: string | null; last_error: string | null; created_at: string; updated_at: string };
