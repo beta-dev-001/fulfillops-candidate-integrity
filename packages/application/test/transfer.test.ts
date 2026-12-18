@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup } from './helpers.ts';
-import { getStock, transferStock } from '../src/inventory.ts';
+import { adjustInventory, getStock, transferStock } from '../src/inventory.ts';
 import { allocateOrder } from '../src/orders.ts';
 
 const input = {
@@ -96,4 +96,45 @@ test('retry remains valid after all transferable stock has moved',t=>{
   const result=transferStock(ctx,move,'all-available');
   assert.deepEqual(transferStock(ctx,move,'all-available'),result);
   assert.equal(getStock(ctx,'NS-EAST',input.sku).on_hand,stock.reserved);
+});
+
+
+test('receipt captures before and after stock, availability and versions',t=>{
+  const {db,ctx,order}=setup();t.after(()=>db.close());
+  allocateOrder(ctx,order().id);
+  const snapshot=(stock)=>({
+    onHand:stock.on_hand,reserved:stock.reserved,
+    available:stock.on_hand-stock.reserved,version:stock.version
+  });
+  const source=snapshot(getStock(ctx,input.fromWarehouseId,input.sku));
+  const destination=snapshot(getStock(ctx,input.toWarehouseId,input.sku));
+  const receipt=transferStock(ctx,input,'receipt');
+  assert.deepEqual(receipt.source,{
+    before:source,
+    after:{...source,onHand:source.onHand-5,available:source.available-5,version:source.version+1}
+  });
+  assert.deepEqual(receipt.destination,{
+    before:destination,
+    after:{...destination,onHand:destination.onHand+5,available:destination.available+5,version:destination.version+1}
+  });
+});
+test('receipt snapshots are persisted in the audit log and outbox',t=>{
+  const {db,ctx}=setup();t.after(()=>db.close());
+  const receipt=transferStock(ctx,input,'receipt-events');
+  assert.equal(receipt.source.after.onHand,25);
+  assert.equal(receipt.destination.after.onHand,52);
+  const entry=db.one("SELECT details FROM audit_log WHERE action='stock.transferred' AND aggregate_id=?",receipt.id);
+  const event=db.one("SELECT payload FROM outbox WHERE topic='stock.transferred' AND aggregate_id=?",receipt.id);
+  assert.deepEqual(JSON.parse(entry.details),receipt);
+  assert.deepEqual(JSON.parse(event.payload),receipt);
+});
+test('receipt replay preserves historical snapshots after later adjustments',t=>{
+  const {db,ctx}=setup();t.after(()=>db.close());
+  const receipt=transferStock(ctx,input,'historical');
+  assert.equal(receipt.source.after.onHand,25);
+  adjustInventory(ctx,input.fromWarehouseId,input.sku,4,'Later count correction','adjust-later');
+  assert.equal(getStock(ctx,input.fromWarehouseId,input.sku).on_hand,29);
+  assert.deepEqual(transferStock(ctx,input,'historical'),receipt);
+  assert.equal(getStock(ctx,input.fromWarehouseId,input.sku).on_hand,29);
+  assert.equal(db.one("SELECT count(*) n FROM outbox WHERE topic='stock.transferred'").n,1);
 });

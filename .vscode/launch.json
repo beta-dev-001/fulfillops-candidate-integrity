@@ -53,6 +53,20 @@
       "skipFiles": [
         "<node_internals>/**"
       ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-101A: Debug receipt",
+      "runtimeArgs": [
+        "--test-name-pattern=receipt captures"
+      ],
+      "program": "${workspaceFolder}/packages/application/test/transfer.test.ts",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
     }
   ]
 }
