@@ -21,8 +21,8 @@ export function openDatabase(path = process.env.FULFILLOPS_DB || defaultDbPath):
   const db: Database = {
     raw,
     run: (sql, ...args) => raw.prepare(sql).run(...args),
-    one: (sql, ...args) => raw.prepare(sql).get(...args) as any,
-    all: (sql, ...args) => raw.prepare(sql).all(...args) as any,
+    one: (sql, ...args) => { const row = raw.prepare(sql).get(...args); return row ? {...row} as any : undefined; },
+    all: (sql, ...args) => raw.prepare(sql).all(...args).map(row => ({...row})) as any,
     transaction(fn) {
       raw.exec('BEGIN IMMEDIATE');
       try {
