@@ -17,6 +17,7 @@ test('rejects huge page', () => assert.throws(() => pageParams(new URLSearchPara
 test('rejects invalid page offsets', () => assert.throws(() => pageParams(new URLSearchParams('offset=-1'))));
 test('accepts zero only when allowed', () => assert.equal(integer(0,'field',0),0));
 test('computes available stock', () => assert.equal(available(stock),11));
+test('rejects zero reservation quantity', () => assert.throws(() => assertReserve(stock,0),{code:'INVALID_QUANTITY'}));
 test('allows exact available stock', () => assert.doesNotThrow(() => assertReserve(stock,11)));
 test('rejects excess stock', () => assert.throws(() => assertReserve(stock,12),{code:'INSUFFICIENT_STOCK'}));
 test('rejects consuming reserved stock', () => assert.throws(() => assertAdjustment(stock,-12),{code:'RESERVED_STOCK'}));
