@@ -3,10 +3,31 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  verify:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      core: ${{ steps.impact.outputs.core }}
+      api: ${{ steps.impact.outputs.api }}
+      worker: ${{ steps.impact.outputs.worker }}
+      dashboard: ${{ steps.impact.outputs.dashboard }}
+      smoke: ${{ steps.impact.outputs.smoke }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: impact
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/plan.ts
+  core:
+    needs: plan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,4 +35,57 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: npm run verify
+      - run: npm run check
+      - run: npm test -w @fulfillops/domain -w @fulfillops/storage -w @fulfillops/application
+  api:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run test:api
+  worker:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run test:worker
+  dashboard:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test -w @fulfillops/dashboard
+  smoke:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run smoke
+  gate:
+    name: CI gate
+    needs: [plan, core, api, worker, dashboard, smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - env:
+          CI_RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/ci/gate.ts
