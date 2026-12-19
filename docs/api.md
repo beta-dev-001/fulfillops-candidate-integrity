@@ -10,7 +10,7 @@ All routes except GET /health require an Authorization header. These public demo
 | northstar-viewer | northstar | Read-only |
 | harbor-demo | harbor | Operator |
 
-Mutations accept an optional Idempotency-Key header (1–100 characters: letters, digits, period, underscore, colon, hyphen). POST JSON requires Content-Type application/json. The API assigns tenant from token; a caller cannot override it in input.
+Mutations accept an optional Idempotency-Key header (required for warehouse transfers) (1–100 characters: letters, digits, period, underscore, colon, hyphen). POST JSON requires Content-Type application/json. The API assigns tenant from token; a caller cannot override it in input.
 
 ## Read endpoints
 
@@ -22,6 +22,8 @@ Mutations accept an optional Idempotency-Key header (1–100 characters: letters
 | GET /warehouses | Tenant warehouse catalog |
 | GET /products | Tenant product catalog |
 | GET /inventory?warehouse=NS-EAST | Inventory and availability (optional filter) |
+| GET /inventory/transfers?limit=20&offset=0 | Historical transfer receipts, newest first |
+| GET /inventory/transfers/:id | Tenant-scoped historical receipt |
 | GET /orders?status=ALLOCATED&limit=20&offset=0 | Orders and captured totals |
 | GET /orders/:id | Order and lines |
 | GET /receiving | Purchase order register |
@@ -39,6 +41,7 @@ Mutations accept an optional Idempotency-Key header (1–100 characters: letters
 - POST /orders/:id/cancel: empty body allowed -> 200 (only before shipment creation).
 - POST /shipments: `{"orderId":"<order-id>","carrier":"ParcelLine"}` -> 201.
 - POST /shipments/:id/advance: `{"status":"PACKED"}`, `{"status":"DISPATCHED","trackingRef":"TRK-101"}`, or `{"status":"DELIVERED"}` -> 200.
+- POST /inventory/transfers: see [transfer API contract](ful-101b.md); mandatory Idempotency-Key -> 201.
 - POST /inventory/adjust: `{"warehouseId":"NS-EAST","sku":"BX-120","delta":5,"reason":"Supplier receipt"}` -> 200.
 
 - POST /receiving: `{"externalRef":"PO-101","supplier":"Apex","warehouseId":"NS-EAST","lines":[{"sku":"BX-120","quantity":15}]}` -> 201.
