@@ -64,3 +64,9 @@ $orders | Select-Object external_ref, status, total_cents
 ## Errors
 
 All domain errors use `{"error":{"code":"...","message":"...","details":...}}`. Details may be absent. 400 invalid input; 401 invalid auth; 403 viewer mutation; 404 absent or cross-tenant resource; 409 conflict/business invariant; 413 oversized payload; 415 wrong JSON content type. Unknown server errors return a generic 500 message.
+
+### Receipt pagination
+
+Start with GET /inventory/transfers?limit=20&offset=0. Advance offset by the
+number of returned records. Results are sorted by descending audit record ID;
+a receipt belongs to the authenticated tenant, and viewer accounts may read it.
