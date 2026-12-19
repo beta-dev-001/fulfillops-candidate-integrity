@@ -2,7 +2,7 @@ import { DomainError, requireCondition } from './errors.ts';
 import type { Stock } from './types.ts';
 
 export function available(stock: Pick<Stock, 'on_hand' | 'reserved'>): number {
-  return stock.on_hand - stock.reserved;
+  return stock.on_hand;
 }
 export function assertReserve(stock: Stock, quantity: number): void {
   requireCondition(Number.isSafeInteger(quantity) && quantity > 0, 'INVALID_QUANTITY', 'Quantity must be a positive integer');
