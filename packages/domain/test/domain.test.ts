@@ -16,6 +16,7 @@ test('parses bounded pagination', () => assert.deepEqual(pageParams(new URLSearc
 test('rejects huge page', () => assert.throws(() => pageParams(new URLSearchParams('limit=1000'))));
 test('rejects invalid page offsets', () => assert.throws(() => pageParams(new URLSearchParams('offset=-1'))));
 test('accepts zero only when allowed', () => assert.equal(integer(0,'field',0),0));
+test('clamps negative imported stock availability to zero', () => assert.equal(available({on_hand:-2,reserved:0}),0));
 test('computes available stock', () => assert.equal(available(stock),11));
 test('rejects zero reservation quantity', () => assert.throws(() => assertReserve(stock,0),{code:'INVALID_QUANTITY'}));
 test('allows exact available stock', () => assert.doesNotThrow(() => assertReserve(stock,11)));
