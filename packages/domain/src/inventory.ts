@@ -3,7 +3,7 @@ import type { Stock } from './types.ts';
 
 export function available(stock: Pick<Stock, 'on_hand' | 'reserved'>): number {
   // Legacy import previews can contain negative stock; display no availability.
-  return Math.max(0, stock.on_hand);
+  return Math.max(0, stock.on_hand - stock.reserved);
 }
 export function assertReserve(stock: Stock, quantity: number): void {
   requireCondition(Number.isSafeInteger(quantity) && quantity > 0, 'INVALID_QUANTITY', 'Quantity must be a positive integer');
