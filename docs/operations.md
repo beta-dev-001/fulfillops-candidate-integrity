@@ -49,3 +49,11 @@ If starting a new local scenario, stop services and move the old data directory 
 ## Security boundary
 
 Do not expose the demo server to the internet or use real user data. Authentication is deliberately local and fictional, not a production account system. No externally hosted CI run is included in the baseline validation. The workflow must be run in your own authorized GitHub repository to verify hosted behavior.
+
+## Transfer receipt triage
+
+Use the saved transfer receipt to distinguish historical balances from current
+inventory. Receipt details are immutable audit payloads for the owning tenant.
+A repeat request with the same idempotency key and matching input returns the
+original receipt. The transfer event remains an internal outbox record; dashboard
+projection of the event is outside this release candidate.
