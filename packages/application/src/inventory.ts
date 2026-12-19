@@ -82,3 +82,20 @@ export function transferStock(ctx: Context, raw: unknown, key?: string) {
     return transfer;
   });
 }
+
+export function getTransfer(ctx: Context, id: string) {
+  const row=ctx.db.one(
+    `SELECT details FROM audit_log WHERE tenant_id=?
+     AND action='stock.transferred' AND aggregate_id=?`,
+    ctx.actor.tenantId,id);
+  return row ? JSON.parse(row.details) : notFound('Transfer receipt');
+}
+
+export function listTransfers(ctx: Context,limit:number,offset:number) {
+  const rows=ctx.db.all(
+    `SELECT details FROM audit_log WHERE tenant_id=?
+     AND action='stock.transferred'
+     ORDER BY id DESC LIMIT ? OFFSET ?`,
+    ctx.actor.tenantId,limit,offset);
+  return rows.map(row=>JSON.parse(row.details));
+}

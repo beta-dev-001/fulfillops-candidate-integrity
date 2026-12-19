@@ -2,10 +2,10 @@ import type { IncomingMessage,ServerResponse } from 'node:http';
 import type { Database } from '../../../packages/storage/src/database.ts';
 import { authenticate } from './auth.ts';
 import { json,readJson } from './http.ts';
-import { context } from '../../../packages/application/src/context.ts';
+import { context,requireOperator } from '../../../packages/application/src/context.ts';
 import { listPurchaseOrders,getPurchaseOrder,createPurchaseOrder,receivePurchaseOrder,cancelPurchaseOrder } from '../../../packages/application/src/receiving.ts';
 import { listWarehouses,listProducts } from '../../../packages/application/src/catalog.ts';
-import { listInventory,adjustInventory } from '../../../packages/application/src/inventory.ts';
+import { listInventory,adjustInventory,transferStock,getTransfer,listTransfers } from '../../../packages/application/src/inventory.ts';
 import { listOrders,getOrder,createOrder,allocateOrder,cancelOrder } from '../../../packages/application/src/orders.ts';
 import { listShipments,getShipment,createShipment,advanceShipment } from '../../../packages/application/src/shipments.ts';
 import { overview,auditTrail,listActivity,listJobs } from '../../../packages/application/src/reporting.ts';
@@ -23,6 +23,20 @@ export async function routeApi(db: Database,req: IncomingMessage,res: ServerResp
   const ctx=context(db,actor);
   const key=req.headers['idempotency-key'];
   requireCondition(key===undefined||typeof key==='string','INVALID_KEY','Expected a single idempotency key');
+  if(p[1]==='inventory'&&p[2]==='transfers') {
+    if(method==='GET'&&p.length===3) {
+      const {limit,offset}=pageParams(url.searchParams);
+      return json(res,200,listTransfers(ctx,limit,offset));
+    }
+    if(method==='GET'&&p.length===4) {
+      return json(res,200,getTransfer(ctx,p[3]));
+    }
+    if(method==='POST'&&p.length===3) {
+      requireOperator(ctx);
+      const body=await readJson(req);
+      return json(res,201,transferStock(ctx,body,key));
+    }
+  }
   if(method==='GET'&&p.length===2) {
     switch(p[1]) {
       case 'me': return json(res,200,actor);
