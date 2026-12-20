@@ -109,6 +109,20 @@
       "skipFiles": [
         "<node_internals>/**"
       ]
+    },
+    {
+      "type": "node",
+      "request": "launch",
+      "name": "FUL-104: Inspect dead-letter incident",
+      "program": "${workspaceFolder}/scripts/dead-letter-lab.ts",
+      "args": [
+        "create"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": [
+        "<node_internals>/**"
+      ]
     }
   ]
 }

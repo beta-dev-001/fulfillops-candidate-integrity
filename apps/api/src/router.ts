@@ -8,6 +8,7 @@ import { listWarehouses,listProducts } from '../../../packages/application/src/c
 import { listInventory,adjustInventory,transferStock,getTransfer,listTransfers } from '../../../packages/application/src/inventory.ts';
 import { listOrders,getOrder,createOrder,allocateOrder,cancelOrder } from '../../../packages/application/src/orders.ts';
 import { listShipments,getShipment,createShipment,advanceShipment } from '../../../packages/application/src/shipments.ts';
+import { requeueDeadJob } from '../../../packages/application/src/jobs.ts';
 import { overview,auditTrail,listActivity,listJobs } from '../../../packages/application/src/reporting.ts';
 import { pageParams,record,nonEmpty,sku } from '../../../packages/domain/src/validation.ts';
 import { DomainError,notFound,requireCondition } from '../../../packages/domain/src/errors.ts';
