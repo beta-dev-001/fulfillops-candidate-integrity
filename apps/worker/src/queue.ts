@@ -29,6 +29,7 @@ const summaries: Record<string,string> = {
   'shipment.dispatched':'Shipment dispatched and inventory consumed',
   'shipment.delivered':'Shipment delivered',
   'stock.adjusted':'Warehouse stock adjusted',
+  'stock.transferred':'Stock transferred between warehouses',
   'purchase.created':'Purchase order opened',
   'purchase.received':'Inbound stock received',
   'purchase.cancelled':'Unreceived purchase order cancelled'

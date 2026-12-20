@@ -92,3 +92,11 @@ test('audit failure rolls back job update and idempotency receipt',t=>{
   assert.equal(audits().length,0);
   assert.equal(keys(),0);
 });
+
+test('a later exhaustion can be recovered with a new key',t=>{
+  const {db,ctx,id,audits}=jobFixture(t);
+  requeueDeadJob(ctx,id,input,'first');
+  db.run("UPDATE outbox SET status='DEAD',attempts=max_attempts WHERE id=?",id);
+  requeueDeadJob(ctx,id,input,'second');
+  assert.equal(audits().length,2);
+});

@@ -63,6 +63,10 @@ export async function routeApi(db: Database,req: IncomingMessage,res: ServerResp
     if(p[1]==='receiving') return json(res,200,getPurchaseOrder(ctx,p[2]));
   }
   if(method==='POST') {
+    if(p[1]==='jobs'&&p.length===4&&p[3]==='requeue') {
+      requireOperator(ctx);
+      return json(res,200,requeueDeadJob(ctx,p[2],await readJson(req),key));
+    }
     if(p[1]==='receiving'&&p.length===2) return json(res,201,createPurchaseOrder(ctx,await readJson(req),key));
     if(p[1]==='receiving'&&p.length===4) {
       if(p[3]==='receive') return json(res,200,receivePurchaseOrder(ctx,p[2],await readJson(req),key));

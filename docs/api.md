@@ -70,3 +70,8 @@ All domain errors use `{"error":{"code":"...","message":"...","details":...}}`. 
 Start with GET /inventory/transfers?limit=20&offset=0. Advance offset by the
 number of returned records. Results are sorted by descending audit record ID;
 a receipt belongs to the authenticated tenant, and viewer accounts may read it.
+
+### Recover a dead-letter event
+
+POST /jobs/:id/requeue with a nonempty reason and Idempotency-Key.
+Only operators may recover their tenant's dead jobs; replay returns the original receipt.
