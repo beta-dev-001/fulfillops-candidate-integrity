@@ -48,8 +48,10 @@ export function allocateOrder(ctx: Context, id: string, key?: string) {
       ctx.db.run('INSERT INTO reservations VALUES (?,?,?,?,?,?)',ctx.actor.tenantId,id,order.warehouse_id,line.sku,line.quantity,'ACTIVE');
     }
     ctx.db.run("UPDATE orders SET status='ALLOCATED',updated_at=? WHERE tenant_id=? AND id=?",ctx.now().toISOString(),ctx.actor.tenantId,id);
-    audit(ctx,'order.allocated',id,{warehouse:order.warehouse_id});
-    publish(ctx,'order.allocated',id,{warehouse:order.warehouse_id});
+    const details = {warehouse:order.warehouse_id,
+      externalRef:order.external_ref};
+    audit(ctx,'order.allocated',id,details);
+    publish(ctx,'order.allocated',id,details);
     return getOrder(ctx,id);
   });
 }
