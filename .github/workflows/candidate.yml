@@ -1,0 +1,62 @@
+name: Candidate staging
+run-name: Candidate ${{ inputs.candidate }} / corrupt=${{ inputs.corrupt }}
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Candidate tag label
+        required: true
+        default: ful-109-rc1
+        type: string
+      corrupt:
+        description: Negative control (modify staged archive)
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+env:
+  CANDIDATE_LABEL: ${{ inputs.candidate }}
+jobs:
+  package:
+    name: Package tested source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run verify
+      - run: node --test scripts/release/*.test.ts
+      - name: Create candidate archive and manifest
+        run: node scripts/release/candidate.ts pack
+      - name: Apply controlled corruption
+        if: inputs.corrupt
+        run: node scripts/release/candidate.ts tamper
+      - uses: actions/upload-artifact@v4
+        with:
+          name: staged-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 3
+  validate:
+    name: Validate staged candidate
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: staged-candidate
+          path: candidate/
+      - name: Check candidate identity
+        run: node scripts/release/candidate.ts metadata
+      # TODO FUL-109: verify archive bytes, then expose only the verified artifact.
