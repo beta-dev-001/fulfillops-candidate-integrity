@@ -57,3 +57,9 @@ inventory. Receipt details are immutable audit payloads for the owning tenant.
 A repeat request with the same idempotency key and matching input returns the
 original receipt. The transfer event remains an internal outbox record; dashboard
 projection of the event is outside this release candidate.
+
+### Allocation traceability
+
+Correlate allocation audit and outbox records using the warehouse and the
+original external order reference. Use the tenant-scoped order and audit
+endpoints to investigate discrepancies without modifying reservations.
