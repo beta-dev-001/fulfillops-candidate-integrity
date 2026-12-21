@@ -59,4 +59,11 @@ jobs:
           path: candidate/
       - name: Check candidate identity
         run: node scripts/release/candidate.ts metadata
-      # TODO FUL-109: verify archive bytes, then expose only the verified artifact.
+      - name: Verify archive integrity
+        run: node scripts/release/candidate.ts verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
