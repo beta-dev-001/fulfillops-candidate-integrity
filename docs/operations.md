@@ -63,3 +63,9 @@ projection of the event is outside this release candidate.
 Correlate allocation audit and outbox records using the warehouse and the
 original external order reference. Use the tenant-scoped order and audit
 endpoints to investigate discrepancies without modifying reservations.
+
+### Workflow security
+
+CI jobs use contents: read and disable persisted checkout credentials.
+The Workflow policy check validates these rules before merging changes.
+Publishing workflows require separate review and a dedicated policy.
