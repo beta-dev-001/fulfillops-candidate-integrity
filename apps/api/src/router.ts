@@ -8,6 +8,7 @@ import { listWarehouses,listProducts } from '../../../packages/application/src/c
 import { listInventory,adjustInventory,transferStock,getTransfer,listTransfers } from '../../../packages/application/src/inventory.ts';
 import { listOrders,getOrder,createOrder,allocateOrder,cancelOrder } from '../../../packages/application/src/orders.ts';
 import { listShipments,getShipment,createShipment,advanceShipment } from '../../../packages/application/src/shipments.ts';
+import { authorizeReturn,getReturn,receiveReturn } from '../../../packages/application/src/returns.ts';
 import { requeueDeadJob } from '../../../packages/application/src/jobs.ts';
 import { overview,auditTrail,listActivity,listJobs } from '../../../packages/application/src/reporting.ts';
 import { pageParams,record,nonEmpty,sku } from '../../../packages/domain/src/validation.ts';
@@ -61,8 +62,10 @@ export async function routeApi(db: Database,req: IncomingMessage,res: ServerResp
     if(p[1]==='orders') return json(res,200,getOrder(ctx,p[2]));
     if(p[1]==='shipments') return json(res,200,getShipment(ctx,p[2]));
     if(p[1]==='receiving') return json(res,200,getPurchaseOrder(ctx,p[2]));
+    if(p[1]==='returns') return json(res,200,getReturn(ctx,p[2]));
   }
   if(method==='POST') {
+    if(p[1]==='returns'&&p.length===2) return json(res,201,authorizeReturn(ctx,await readJson(req),key));
     if(p[1]==='jobs'&&p.length===4&&p[3]==='requeue') {
       requireOperator(ctx);
       return json(res,200,requeueDeadJob(ctx,p[2],await readJson(req),key));
