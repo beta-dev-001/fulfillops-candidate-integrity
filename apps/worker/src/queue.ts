@@ -53,7 +53,7 @@ export function failJob(db: Database,job: Job,error: unknown,now = new Date()): 
     const dead=job.attempts>=job.max_attempts;
     const reason=(error instanceof Error?error.message:String(error)).slice(0,300);
     db.run('UPDATE outbox SET status=?,available_at=?,lease_until=NULL,lease_token=NULL,last_error=?,updated_at=? WHERE id=?',
-      dead?'DEAD':'PENDING',nextAttemptAt(job.attempts,now),reason,now.toISOString(),job.id);
+      dead?'DEAD':'PENDING',dead?now.toISOString():nextAttemptAt(job.attempts,now),reason,now.toISOString(),job.id);
     return true;
   });
 }
