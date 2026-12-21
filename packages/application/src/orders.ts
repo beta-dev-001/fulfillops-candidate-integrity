@@ -3,10 +3,11 @@ import type { Context } from './context.ts';
 import type { Order, OrderLine } from '../../domain/src/types.ts';
 import { DomainError, notFound } from '../../domain/src/errors.ts';
 import { parseOrder } from '../../domain/src/validation.ts';
+import { available } from '../../domain/src/inventory.ts';
 import { assertOrderTransition } from '../../domain/src/lifecycle.ts';
 import { audit, idempotent, publish } from './context.ts';
 import { getWarehouse, getProduct } from './catalog.ts';
-import { reserveStock, finalizeStock } from './inventory.ts';
+import { getStock, reserveStock, finalizeStock } from './inventory.ts';
 
 export function getOrder(ctx: Context, id: string) {
   const order = ctx.db.one<Order>('SELECT * FROM orders WHERE tenant_id=? AND id=?',ctx.actor.tenantId,id) ?? notFound('Order');
@@ -43,6 +44,16 @@ export function allocateOrder(ctx: Context, id: string, key?: string) {
   return idempotent(ctx,'orders.allocate',key,{id},() => {
     const order = getOrder(ctx,id);
     assertOrderTransition(order.status,'ALLOCATED');
+    const shortages = order.lines.flatMap(line => {
+      const free = available(getStock(ctx,order.warehouse_id,line.sku));
+      return free < line.quantity
+        ? [{sku:line.sku,requested:line.quantity,available:free}] : [];
+    });
+    if (shortages.length) {
+      throw new DomainError('INSUFFICIENT_STOCK',
+        'Insufficient stock for ' + shortages[0].sku,409,
+        {...shortages[0],shortages});
+    }
     for (const line of order.lines) {
       reserveStock(ctx,order.warehouse_id,line.sku,line.quantity);
       ctx.db.run('INSERT INTO reservations VALUES (?,?,?,?,?,?)',ctx.actor.tenantId,id,order.warehouse_id,line.sku,line.quantity,'ACTIVE');
