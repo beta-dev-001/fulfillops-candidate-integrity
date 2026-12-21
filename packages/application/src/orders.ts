@@ -60,7 +60,9 @@ export function allocateOrder(ctx: Context, id: string, key?: string) {
     }
     ctx.db.run("UPDATE orders SET status='ALLOCATED',updated_at=? WHERE tenant_id=? AND id=?",ctx.now().toISOString(),ctx.actor.tenantId,id);
     const details = {warehouse:order.warehouse_id,
-      externalRef:order.external_ref};
+      externalRef:order.external_ref,
+      lineCount:order.lines.length,
+      totalUnits:order.lines.reduce((sum,line)=>sum+line.quantity,0)};
     audit(ctx,'order.allocated',id,details);
     publish(ctx,'order.allocated',id,details);
     return getOrder(ctx,id);
