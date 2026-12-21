@@ -55,7 +55,7 @@ export function failJob(db: Database,job: Job,error: unknown,now = new Date()): 
     const diagnostic=message.replace(/\s+/g,' ').trim().slice(0,300)
       || 'Unknown worker error';
     db.run('UPDATE outbox SET status=?,available_at=?,lease_until=NULL,lease_token=NULL,last_error=?,updated_at=? WHERE id=?',
-      dead?'DEAD':'PENDING',nextAttemptAt(job.attempts,now),diagnostic,now.toISOString(),job.id);
+      dead?'DEAD':'PENDING',dead?now.toISOString():nextAttemptAt(job.attempts,now),diagnostic,now.toISOString(),job.id);
     return true;
   });
 }
