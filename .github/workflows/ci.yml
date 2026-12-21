@@ -20,6 +20,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify checkout auth cleanup
+        run: |
+          keys=$(git config --local --name-only --list)
+          if grep -qi 'extraheader$' <<< "$keys"; then
+            exit 1
+          fi
+          echo "No persisted auth header"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
