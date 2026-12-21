@@ -33,7 +33,8 @@ const summaries: Record<string,string> = {
   'purchase.created':'Purchase order opened',
   'purchase.received':'Inbound stock received',
   'purchase.cancelled':'Unreceived purchase order cancelled',
-  'return.authorized':'Customer return authorized'
+  'return.authorized':'Customer return authorized',
+  'return.received':'Customer return received'
 };
 export function processJob(db: Database,job: Job,now = new Date()): boolean {
   return db.transaction(() => {

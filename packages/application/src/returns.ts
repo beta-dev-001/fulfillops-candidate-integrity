@@ -85,13 +85,29 @@ export function receiveReturn(ctx:Context,id:string,key?:string) {
     requireCondition(receipt.status==='AUTHORIZED',
       'INVALID_RETURN_STATE','Return is not authorized',409);
     const order=getOrder(ctx,receipt.order_id);
-    // Draft: receipt eligibility and cumulative limits are not yet enforced.
+    const tenant=ctx.actor.tenantId;
+    const shipment=ctx.db.one(
+      'SELECT status FROM shipments WHERE tenant_id=? AND order_id=?',
+      tenant,order.id);
+    requireCondition(shipment?.status==='DELIVERED',
+      'INVALID_SHIPMENT_STATE','Shipment must be delivered',409);
+    let restocked=0, damaged=0;
     for(const line of receipt.lines) {
-      creditReturnStock(ctx,order.warehouse_id,line);
+      const shipped=order.lines.find(x=>x.sku===line.sku);
+      const received=receivedQuantity(ctx,order.id,line.sku);
+      const total=received+line.quantity;
+      requireCondition(shipped && total<=shipped.quantity,
+        'OVER_RETURN','Return exceeds shipped quantity',409);
+      if(line.disposition==='RESTOCK') {
+        creditReturnStock(ctx,order.warehouse_id,line);
+        restocked+=line.quantity;
+      } else {
+        damaged+=line.quantity;
+      }
     }
     ctx.db.run("UPDATE customer_returns SET status='RECEIVED',received_at=? WHERE tenant_id=? AND id=?",
       ctx.now().toISOString(),ctx.actor.tenantId,id);
-    const details={orderId:order.id,lines:receipt.lines};
+    const details={orderId:order.id,lines:receipt.lines,restocked,damaged};
     audit(ctx,'return.received',id,details);
     publish(ctx,'return.received',id,details);
     return getReturn(ctx,id);
